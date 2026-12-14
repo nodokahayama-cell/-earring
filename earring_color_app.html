@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="ja"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="耳飾色調記録">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <title>垂飾付耳飾 色調分類・観察記録システム（Au-Ag-Cu 三元カラーマップ）</title>
+  <!-- Google Fonts: BIZ UDGothic を優先ロード -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&amp;display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"BIZ UDGothic"', '"BIZ UDPGothic"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'Meiryo', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              925: '#0d1321',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: "BIZ UDGothic", "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background-color: #f4f5f7;
+      color: #1e293b;
+    }
+    /* カスタムレンジスライダー */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      cursor: pointer;
+    }
+    /* 金属光沢プレビュー用グラデーション効果 */
+    .metallic-swatch {
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), inset 0 -2px 5px rgba(0,0,0,0.28), 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .metallic-swatch::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(135deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.0) 48%, rgba(0,0,0,0.12) 100%);
+      pointer-events: none;
+    }
+    /* スクロールバー調整 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:"BIZ UDGothic", "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-4{bottom:1rem}.right-4{right:1rem}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.col-span-3{grid-column:span 3 / span 3}.col-span-7{grid-column:span 7 / span 7}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-3{margin-top:0.75rem}.ml-0\.5{margin-left:0.125rem}.ml-1{margin-left:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-\[1\.08\/1\]{aspect-ratio:1.08/1}.h-12{height:3rem}.h-16{height:4rem}.h-2\.5{height:0.625rem}.h-9{height:2.25rem}.h-full{height:100%}.h-4{height:1rem}.h-5{height:1.25rem}.max-h-\[240px\]{max-height:240px}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-16{width:4rem}.w-2\.5{width:0.625rem}.w-24{width:6rem}.w-44{width:11rem}.w-48{width:12rem}.w-9{width:2.25rem}.w-full{width:100%}.w-4{width:1rem}.w-5{width:1.25rem}.min-w-0{min-width:0px}.min-w-\[160px\]{min-width:160px}.min-w-\[780px\]{min-width:780px}.max-w-\[1600px\]{max-width:1600px}.max-w-\[420px\]{max-width:420px}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-\[130px\]{max-width:130px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-crosshair{cursor:crosshair}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-x-2{column-gap:0.5rem}.gap-y-1{row-gap:0.25rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-200 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-md{border-radius:0.375rem}.rounded-sm{border-radius:0.125rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-l{border-left-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-200\/70{border-color:rgb(253 230 138 / 0.7)}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-white\/60{border-color:rgb(255 255 255 / 0.6)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/60{background-color:rgb(255 251 235 / 0.6)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-orange-500{--tw-bg-opacity:1;background-color:rgb(249 115 22 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-sky-700{--tw-bg-opacity:1;background-color:rgb(3 105 161 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/80{background-color:rgb(30 41 59 / 0.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-950\/95{background-color:rgb(2 6 23 / 0.95)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-amber-300{--tw-gradient-from:#fcd34d var(--tw-gradient-from-position);--tw-gradient-to:rgb(252 211 77 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-yellow-500{--tw-gradient-to:rgb(234 179 8 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #eab308 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-amber-700{--tw-gradient-to:#b45309 var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.pb-2\.5{padding-bottom:0.625rem}.pb-3{padding-bottom:0.75rem}.pl-2{padding-left:0.5rem}.pl-4{padding-left:1rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-wide{letter-spacing:0.025em}.tracking-widest{letter-spacing:0.1em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-slate-400:hover{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-200:hover{--tw-bg-opacity:1;background-color:rgb(254 205 211 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-600:hover{--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50\/90:hover{background-color:rgb(248 250 252 / 0.9)}.hover\:text-slate-700:hover{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-amber-400:focus{--tw-border-opacity:1;border-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.focus\:border-slate-800:focus{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:bg-slate-300:disabled{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:w-56{width:14rem}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:p-4{padding:1rem}.sm\:p-6{padding:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:col-span-3{grid-column:span 3 / span 3}.md\:col-span-4{grid-column:span 4 / span 4}.md\:col-span-5{grid-column:span 5 / span 5}.md\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:sticky{position:sticky}.lg\:top-16{top:4rem}.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}}</style><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAACAKADAAQAAAABAAACAAAAAAAL+LWFAABAAElEQVR4Aey9B7xkR3EvXDdszkGrhNJiJCEkRFBAZDAggZ4R8LCRBZj4yME/8MOfsQmWwcYftgXGPII/wMAHwmCCBSYJZGEkjARISASRhBDKu5I27929aV5VdVWdOmdmNt7dvXvP//x2T1VX6u5/d1f3nJk7M7Dk0JM6hAsIAAEgAASAABBoFQKDreotOgsEgAAQAAJAAAgoAjgAYCIAASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgAtHDQ0WUgAASAABAAAjgAYA4AASAABIAAEGghAjgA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/As4rJDAwibAdwAW9vpydiRQEPjjr66zmwJ/9qU7Rzf8icefysbgf3+Nb/sXsFghgQVOgBuABb7AnB4J1AQ+JPcE6DcDbBMgxv8jyf/DTP41JtZJYMET4AZgwS8xJ0gC4wT01b7eE6AHb/iLHHgmgdYITK0574XpMtDa1DlfEiABEiABEmiXAG8CbHftOXMSIAESIIGGCXAD0PDic+okQAIkQALtEuAGoN2158xJgARIgAQaJsANQMOLz6mTAAmQAAm0S4AbgHbXnjMnARIgARJomAA3AA0vPqdOAiRAAiTQLgFuANpde86cBEiABEigYQLcADS8+Jw6CZAACZBAuwS4AWh37TlzEiABEiCBhglwA9Dw4nPqJEACJEAC7RLgBqDdtefMSYAESIAEGibADUDDi8+pkwAJkAAJtEuAG4B2154zJwESIAESaJgANwANLz6nTgIkQAIk0C4BbgDaXXvOnARIgARIoGEC3AA0vPicOgmQAAmQQLsEuAFod+05cxIgARIggYYJcAPQ8OJz6iRAAiRAAu0S4Aag3bXnzEmABEiABBomwA1Aw4vPqZMACZAACbRLgBuAdteeMycBEiABEmiYADcADS8+p04CJEACJNAuAW4A2l17zpwESIAESKBhAtwANLz4nDoJkAAJkEC7BLgBaHftOXMSIAESIIGGCXAD0PDic+okQAIkQALtEuAGoN2158xJgARIgAQaJsANQMOLz6mTAAmQAAm0S4AbgHbXnjMnARIgARJomAA3AA0vPqdOAiRAAiTQLgFuANpde86cBEiABEigYQLcADS8+Jw6CZAACZBAuwS4AWh37TlzEiABEiCBhglwA9Dw4nPqJEACJEAC7RLgBqDdtefMSYAESIAEGibADUDDi8+pkwAJkAAJtEuAG4B2154zJwESIAESaJgANwANLz6nTgIkQAIk0C4BbgDaXXvOnARIgARIoGEC3AA0vPicOgmQAAmQQLsEuAFod+05cxIgARIggYYJcAPQ8OJz6iRAAiRAAu0S4Aag3bXnzEmABEiABBomwA1Aw4vPqZMACZAACbRLgBuAdteeMycBEiABEmiYADcADS8+p04CJEACJNAuAW4A2l17zpwESIAESKBhAtwANLz4nDoJkAAJkEC7BLgBaHftOXMSIAESIIGGCXAD0PDic+okQAIkQALtEuAGoN2158xJgARIgAQaJsANQMOLz6mTAAmQAAm0S4AbgHbXnjMnARIgARJomAA3AA0vPqdOAiRAAiTQLgFuANpde86cBEiABEigYQLcADS8+Jw6CZAACZBAuwS4AWh37TlzEiABEiCBhglwA9Dw4nPqJEACJEAC7RLgBqDdtefMSYAESIAEGibADUDDi8+pkwAJkAAJtEuAG4B2154zJwESIAESaJgANwANLz6nTgIkQAIk0C4BbgDaXXvOnARIgARIoGEC3AA0vPicOgmQAAmQQLsEuAFod+05cxIgARIggYYJcAPQ8OJz6iRAAiRAAu0S+P/fKjmbqfjl0AAAAABJRU5ErkJggg=="><link rel="manifest" href="blob:https://5lc07cz13i8r007vldwnkxz9m87yqhp8wlxic6bojd1700f35n-h1033611866.scf.usercontent.goog/5d5999ce-bece-4274-ab15-c059a7f763bd"></head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- プライベートロック画面（パスコード設定時のみ表示） -->
+  <div id="lock-screen" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center text-white">
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center text-slate-950 font-bold text-lg mx-auto mb-3 shadow-lg">
+        Au
+      </div>
+      <h2 class="text-base font-bold tracking-wide mb-1">個人用アーカイブ ロック中</h2>
+      <p class="text-xs text-slate-400 mb-4">登録したパスコードを入力してロックを解除してください</p>
+      <form onsubmit="unlockApp(event)" class="flex flex-col gap-3">
+        <input type="password" id="unlock-passcode-input" inputmode="numeric" autocomplete="off" placeholder="パスコードを入力" class="w-full px-4 py-2.5 text-center text-base tracking-widest font-bold bg-slate-800 border border-slate-600 rounded-xl text-white focus:outline-none focus:border-amber-400">
+        <p id="unlock-error-msg" class="text-xs text-rose-400 hidden">パスコードが一致しません</p>
+        <button type="submit" class="w-full py-2.5 text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition">
+          ロック解除
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- パスコード設定・ホーム画面追加ガイドモーダル -->
+  <div id="app-setup-modal" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 flex">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-bold text-slate-900">個人用設定・ホーム画面への追加方法</h3>
+        <button type="button" onclick="closeSetupModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- 1. 個人用パスコード設定 -->
+      <div class="mb-5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-bold text-slate-800">1. この端末専用のパスコードロック</h4>
+          <span id="passcode-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">未設定</span>
+        </div>
+        <p class="text-[11px] text-slate-600 mb-3 leading-relaxed">
+          記録データはこの端末のブラウザ内にのみ保存され、外部サーバーへは一切送信されません。パスコードを設定すると起動時にロック画面が表示されます。
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <input type="password" id="new-passcode-input" inputmode="numeric" placeholder="新しいパスコード（4桁以上推奨）" class="flex-1 min-w-[160px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+          <button type="button" onclick="saveNewPasscode()" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
+            設定・有効化
+          </button>
+          <button type="button" id="btn-disable-passcode" onclick="disablePasscode()" class="hidden px-3 py-1.5 text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-lg transition">
+            解除する
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. ホーム画面への追加手順 -->
+      <div class="bg-amber-50/60 p-3.5 rounded-xl border border-amber-200">
+        <h4 class="text-xs font-bold text-amber-950 mb-1.5">2. 「ホーム画面に追加」が出ないときの解決方法</h4>
+        <p class="text-[11px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg p-2 mb-2.5 leading-relaxed">
+          <strong>重要：</strong>スマホの仕様上、端末内に保存したHTMLファイル（file://）やチャット画面のプレビューからは「ホーム画面に追加」ボタンが表示されません。<strong>https:// で始まる自分専用URL</strong> にするとボタンが出現します。
+        </p>
+        <div class="space-y-2.5 text-[11px] text-slate-700 leading-relaxed">
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200/70">
+            <div class="font-bold text-slate-900 mb-0.5">ステップ①：下のボタンでHTMLファイルを保存</div>
+            <p>まず「⬇ アプリ本体（.html）を保存」を押して、端末の「ファイル」や「ダウンロード」フォルダに保存します。</p>
+          </div>
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200/70">
+            <div class="font-bold text-slate-900 mb-0.5">ステップ②：自分専用の https:// URL を発行（無料・約10秒）</div>
+            <p class="mb-1">以下のいずれかの無料サービスに、保存した <code>earring_color_app.html</code> をアップロードすると、あなた専用の <code>https://〜</code> URLが即座に発行されます（パスコードロックをかければ他人に見られても中身は開けません）。</p>
+            <ul class="list-disc pl-4 space-y-0.5 text-slate-800 font-bold">
+              <li>Netlify Drop（app.netlify.com/drop）… ファイルを置くだけでURL発行</li>
+              <li>Tiiny.host（tiiny.host）… スマホからでもHTMLを1つ選ぶだけでURL発行</li>
+              <li>GitHub Pages … GitHubアカウントがあれば完全無料で恒久URL化</li>
+            </ul>
+          </div>
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200/70">
+            <div class="font-bold text-slate-900 mb-0.5">ステップ③：発行されたURLをブラウザで開いてホーム画面に追加</div>
+            <ul class="list-disc pl-4 space-y-1">
+              <li><strong>iPhone / iPad（必ず Safari で開く）：</strong>画面下の共有ボタン（□↑）→ 下へスクロールして<strong>「ホーム画面に追加」</strong>をタップ。（※ChromeやLINE内ブラウザでは出ません）</li>
+              <li><strong>Android（Chrome で開く）：</strong>右上のメニュー（⋮）→<strong>「ホーム画面に追加」</strong>または<strong>「アプリをインストール」</strong>をタップ。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mt-3 flex justify-end">
+          <button type="button" onclick="downloadStandaloneHTML()" class="w-full sm:w-auto px-4 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-xs transition">
+            ⬇ アプリ本体（earring_color_app.html）を端末に保存
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert代替） -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 確認モーダル（confirm代替） -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">確認</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">キャンセル</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ヘッダーバー -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center text-slate-900 font-bold shadow-inner shrink-0">
+          Au
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">垂飾付耳飾 色調分類・観察記録システム</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300">Au-Ag-Cu 三元カラーマップ目視判定 ＆ 部品別考古資料アーカイブ</p>
+        </div>
+      </div>
+
+      <!-- データ入出力ツールバー -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openSetupModal()" class="px-3 py-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg transition flex items-center gap-1.5 shadow-2xs" title="ホーム画面登録手順・個人用パスコード設定">
+          <span>🔒 個人設定・ホーム追加</span>
+        </button>
+        <button onclick="lockNow()" id="header-lock-btn" class="hidden px-2.5 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition" title="今すぐ画面をロック">
+          <span>ロック</span>
+        </button>
+        <button onclick="loadSampleTemplates()" class="px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 rounded-lg transition flex items-center gap-1.5" title="古墳時代資料の参考テンプレートを追加">
+          <span>＋ 参考資料サンプル追加</span>
+        </button>
+        <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg transition flex items-center gap-1.5" title="Excel・Python統計解析用のUTF-8 BOM付CSV出力">
+          <span>CSV出力</span>
+        </button>
+        <button onclick="exportJSON()" class="px-3 py-1.5 text-xs font-bold bg-sky-700 hover:bg-sky-600 text-white rounded-lg transition flex items-center gap-1.5" title="バックアップ用JSON保存">
+          <span>JSON保存</span>
+        </button>
+        <label class="px-3 py-1.5 text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition cursor-pointer flex items-center gap-1.5" title="JSONファイルから復元">
+          <span>JSON読込</span>
+          <input type="file" id="json-import-input" accept=".json" class="hidden" onchange="importJSON(event)">
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン2ペインレイアウト -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- =====================================================================
+         左ペイン：Au-Ag-Cu 三元カラーマップ＆色調判定シミュレーター (5カラム)
+         ===================================================================== -->
+    <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col gap-4 lg:sticky lg:top-16">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            1. Au-Ag-Cu 三元色調シミュレーター
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">三角図をクリック／ドラッグして観察色に近い位置を選択</p>
+        </div>
+        <span class="text-[11px] font-bold px-2 py-1 rounded bg-amber-50 text-amber-800 border border-amber-200">目視推定モード</span>
+      </div>
+
+      <!-- ギブスの三角図キャンバスエリア -->
+      <div class="relative w-full bg-slate-50 rounded-xl border border-slate-200 p-2 flex flex-col items-center">
+        <div id="ternary-container" class="w-full max-w-[420px] aspect-[1.08/1] relative select-none">
+          <canvas id="ternary-canvas" class="w-full h-full cursor-crosshair rounded-lg block" width="840" height="777"></canvas>
+        </div>
+        <div class="w-full flex justify-between items-center text-[11px] text-slate-500 px-2 mt-1">
+          <span>← Ag（銀白色・青白み）</span>
+          <span>水平線：品位（カラット）</span>
+          <span>Cu（赤橙色・赤み）→</span>
+        </div>
+      </div>
+
+      <!-- 連動スライダー（Au / Ag / Cu） -->
+      <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+          <span>推定配合比率（重量比 wt% / 合計100%）</span>
+          <button onclick="resetToDefaultColor()" class="text-[11px] text-sky-700 hover:underline">標準山吹色に戻す</button>
+        </div>
+
+        <!-- Au スライダー -->
+        <div class="grid grid-cols-12 items-center gap-2">
+          <label for="slider-au" class="col-span-3 text-xs font-bold text-amber-800 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>金 (Au)
+          </label>
+          <input id="slider-au" type="range" min="0" max="100" step="0.5" value="75" class="col-span-7">
+          <div class="col-span-2 text-right font-bold text-xs text-slate-800"><span id="val-au">75.0</span>%</div>
+        </div>
+
+        <!-- Ag スライダー -->
+        <div class="grid grid-cols-12 items-center gap-2">
+          <label for="slider-ag" class="col-span-3 text-xs font-bold text-slate-600 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-300 border border-slate-400 inline-block"></span>銀 (Ag)
+          </label>
+          <input id="slider-ag" type="range" min="0" max="100" step="0.5" value="12.5" class="col-span-7">
+          <div class="col-span-2 text-right font-bold text-xs text-slate-800"><span id="val-ag">12.5</span>%</div>
+        </div>
+
+        <!-- Cu スライダー -->
+        <div class="grid grid-cols-12 items-center gap-2">
+          <label for="slider-cu" class="col-span-3 text-xs font-bold text-orange-800 flex items-center gap-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>銅 (Cu)
+          </label>
+          <input id="slider-cu" type="range" min="0" max="100" step="0.5" value="12.5" class="col-span-7">
+          <div class="col-span-2 text-right font-bold text-xs text-slate-800"><span id="val-cu">12.5</span>%</div>
+        </div>
+      </div>
+
+      <!-- 観察用プリセットボタン群 -->
+      <div>
+        <div class="text-xs font-bold text-slate-700 mb-1.5">観察用色調プリセット（目視分類の目安）</div>
+        <div id="preset-buttons" class="grid grid-cols-2 sm:grid-cols-2 gap-1.5"><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#F5C33B;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">濃厚黄金色（24K〜22K相当）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#F0CD73;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">淡黄・青白金色（自然金/Agリッチ）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#F4BC4C;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">標準山吹色（18K 2N〜3N相当）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#F3AE3F;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">赤み金色（18K 4N〜6N・Cuリッチ）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#E9EDF5;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">銀白色（銀・SV925相当）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#D5B9B1;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">銀灰・硫化黒変傾向（Ag-Cu共晶系）</span>
+        </button><button type="button" class="flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white">
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:#D97C58;"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">赤銅・青銅素地（Cuリッチ・剥落部）</span>
+        </button></div>
+      </div>
+
+      <!-- 選択中カラーの判定結果カード -->
+      <div class="rounded-xl border-2 border-slate-800 bg-slate-900 text-white p-3.5 shadow-sm">
+        <div class="flex items-start gap-3.5">
+          <!-- 発色プレビュースウォッチ -->
+          <div class="flex flex-col items-center shrink-0">
+            <div id="current-swatch" class="w-16 h-16 rounded-xl metallic-swatch border-2 border-white/60" style="background-color: rgb(244, 188, 76);"></div>
+            <span id="current-hex" class="text-[11px] font-mono text-slate-300 mt-1">#F4BC4C</span>
+          </div>
+
+          <!-- 判定詳細 -->
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span id="result-category" class="text-sm font-bold text-amber-300 leading-snug">標準山吹色（18K 2N〜3N相当）</span>
+            </div>
+            <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-slate-200 bg-slate-800/80 rounded-lg p-2 mb-2">
+              <div><span class="text-slate-400">推定比:</span> <span id="result-ratio" class="font-bold">Au75 / Ag13 / Cu13</span></div>
+              <div><span class="text-slate-400">品位目安:</span> <span id="result-karat" class="font-bold text-amber-200">18.0K (750‰)</span></div>
+            </div>
+            <p id="result-note" class="text-[11px] text-slate-300 leading-relaxed">銀の白さと銅の赤みがバランスよく混ざる黄金色。金工品の標準的な金色発色。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 画像スポイト比較機能（折りたたみ開閉式） -->
+      <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+        <button type="button" onclick="toggleEyedropperPanel()" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center justify-between transition">
+          <span class="flex items-center gap-1.5">
+            <span>📷 手元写真から色調スポイト比較（任意）</span>
+          </span>
+          <span id="eyedropper-toggle-icon" class="text-slate-400">▼ 開く</span>
+        </button>
+
+        <div id="eyedropper-panel" class="hidden p-3 border-t border-slate-200 bg-white flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="px-3 py-1.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg cursor-pointer transition">
+              <span>資料写真を選択 (JPG/PNG)</span>
+              <input type="file" id="photo-upload-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+            </label>
+            <span class="text-[11px] text-slate-500">※画像はブラウザ内でのみ処理され外部送信されません</span>
+          </div>
+
+          <div id="photo-canvas-wrapper" class="hidden flex-col gap-2">
+            <div class="relative border border-slate-300 rounded-lg overflow-hidden bg-slate-100 flex justify-center max-h-[240px]">
+              <canvas id="photo-canvas" class="max-w-full max-h-[240px] object-contain cursor-crosshair"></canvas>
+            </div>
+            <p class="text-[11px] text-slate-600">▲ 写真上の金属部分をクリックすると色を抽出し、右側のシミュレーター色と並べて比較できます。</p>
+
+            <!-- 並置比較バー -->
+            <div class="grid grid-cols-2 gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="flex items-center gap-2">
+                <div id="picked-photo-swatch" class="w-9 h-9 rounded-lg border border-slate-300 shrink-0 bg-slate-200"></div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold text-slate-500">写真抽出色</div>
+                  <div id="picked-photo-hex" class="text-xs font-mono font-bold text-slate-800">未選択</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 border-l border-slate-200 pl-2">
+                <div id="compare-sim-swatch" class="w-9 h-9 rounded-lg metallic-swatch border border-slate-300 shrink-0" style="background-color: rgb(244, 188, 76);"></div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold text-slate-500">シミュレーター色</div>
+                  <div id="compare-sim-hex" class="text-xs font-mono font-bold text-slate-800">#F4BC4C</div>
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="matchPhotoColorToTernary()" id="btn-match-photo" disabled="" class="w-full py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg transition">
+              抽出した写真色に最も近いAu-Ag-Cu配合を自動推定する
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         右ペイン：垂飾付耳飾 部品別記録フォーム＆資料アーカイブ一覧 (7カラム)
+         ===================================================================== -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- 上段：資料メタデータ＆部品別色調登録フォーム -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+              <span id="form-mode-title">2. 垂飾付耳飾 観察記録フォーム（新規登録）</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">左のシミュレーターで色調を選択し、各部品の「現在色を反映」ボタンで記録します</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="resetForm()" class="px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              フォームをクリア
+            </button>
+          </div>
+        </div>
+
+        <form id="earring-form" onsubmit="saveArtifactRecord(event)" class="flex flex-col gap-4">
+          <input type="hidden" id="editing-record-id" value="">
+
+          <!-- 資料メタデータ入力グリッド -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">遺跡・古墳名 <span class="text-rose-600">*</span></label>
+              <input type="text" id="meta-site" required="" placeholder="例：立山山8号墳" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">資料ID・左右区分 <span class="text-rose-600">*</span></label>
+              <input type="text" id="meta-id" required="" placeholder="例：耳飾1（右耳・A-1）" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">地域・国（系統）</label>
+              <input type="text" id="meta-region" placeholder="例：九州・北部 / 新羅系" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">時期・段階</label>
+              <input type="text" id="meta-period" placeholder="例：5世紀後半（TK208型式期）" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">全体観察メモ（製作技法・部品間の色差所見など）</label>
+              <input type="text" id="meta-note" placeholder="例：主環と垂下鎖で色調が異なり、主環は赤みが強く垂飾は淡黄白色を呈する。" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+          </div>
+
+          <!-- 部品別色調登録リスト -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800">部品別の色調・表面状態記録スロット</h3>
+              <button type="button" onclick="addPartSlot()" class="px-2.5 py-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">
+                ＋ 部品を追加
+              </button>
+            </div>
+
+            <div id="parts-container" class="flex flex-col gap-2"><div class="p-2.5 rounded-xl border transition bg-slate-50/70 border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="① 主環（耳環）" onchange="updatePartField('part_1797230368152_a8857', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('part_1797230368152_a8857')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('part_1797230368152_a8857', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                <option value="良好な光沢" selected="">良好な光沢</option><option value="鍍金・金張り剥落">鍍金・金張り剥落</option><option value="硫化黒変">硫化黒変</option><option value="緑青・銅錆">緑青・銅錆</option><option value="摩耗・傷あり">摩耗・傷あり</option><option value="土砂付着・未クリーニング">土砂付着・未クリーニング</option>
+              </select>
+              <input type="text" value="" onchange="updatePartField('part_1797230368152_a8857', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('part_1797230368152_a8857')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        </div><div class="p-2.5 rounded-xl border transition bg-slate-50/70 border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="② 遊環・連結金具" onchange="updatePartField('part_1797230368152_kzjt7', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('part_1797230368152_kzjt7')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('part_1797230368152_kzjt7', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                <option value="良好な光沢" selected="">良好な光沢</option><option value="鍍金・金張り剥落">鍍金・金張り剥落</option><option value="硫化黒変">硫化黒変</option><option value="緑青・銅錆">緑青・銅錆</option><option value="摩耗・傷あり">摩耗・傷あり</option><option value="土砂付着・未クリーニング">土砂付着・未クリーニング</option>
+              </select>
+              <input type="text" value="" onchange="updatePartField('part_1797230368152_kzjt7', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('part_1797230368152_kzjt7')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        </div><div class="p-2.5 rounded-xl border transition bg-slate-50/70 border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="③ 中間飾（空玉・花形など）" onchange="updatePartField('part_1797230368152_n2dgm', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('part_1797230368152_n2dgm')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('part_1797230368152_n2dgm', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                <option value="良好な光沢" selected="">良好な光沢</option><option value="鍍金・金張り剥落">鍍金・金張り剥落</option><option value="硫化黒変">硫化黒変</option><option value="緑青・銅錆">緑青・銅錆</option><option value="摩耗・傷あり">摩耗・傷あり</option><option value="土砂付着・未クリーニング">土砂付着・未クリーニング</option>
+              </select>
+              <input type="text" value="" onchange="updatePartField('part_1797230368152_n2dgm', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('part_1797230368152_n2dgm')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        </div><div class="p-2.5 rounded-xl border transition bg-slate-50/70 border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="④ 垂下鎖（兵庫鎖など）" onchange="updatePartField('part_1797230368152_en1en', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('part_1797230368152_en1en')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('part_1797230368152_en1en', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                <option value="良好な光沢" selected="">良好な光沢</option><option value="鍍金・金張り剥落">鍍金・金張り剥落</option><option value="硫化黒変">硫化黒変</option><option value="緑青・銅錆">緑青・銅錆</option><option value="摩耗・傷あり">摩耗・傷あり</option><option value="土砂付着・未クリーニング">土砂付着・未クリーニング</option>
+              </select>
+              <input type="text" value="" onchange="updatePartField('part_1797230368152_en1en', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('part_1797230368152_en1en')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        </div><div class="p-2.5 rounded-xl border transition bg-slate-50/70 border-slate-200">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="⑤ 垂飾（水滴形・心葉形など）" onchange="updatePartField('part_1797230368152_zp8a0', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              <div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('part_1797230368152_zp8a0')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('part_1797230368152_zp8a0', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                <option value="良好な光沢" selected="">良好な光沢</option><option value="鍍金・金張り剥落">鍍金・金張り剥落</option><option value="硫化黒変">硫化黒変</option><option value="緑青・銅錆">緑青・銅錆</option><option value="摩耗・傷あり">摩耗・傷あり</option><option value="土砂付着・未クリーニング">土砂付着・未クリーニング</option>
+              </select>
+              <input type="text" value="" onchange="updatePartField('part_1797230368152_zp8a0', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('part_1797230368152_zp8a0')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        </div></div>
+          </div>
+
+          <!-- 登録ボタン -->
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="submit" id="submit-record-btn" class="px-5 py-2.5 text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow-sm transition flex items-center gap-2">
+              <span>✓ この耳飾の観察記録をアーカイブに保存</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 下段：記録済み資料の一覧・部品別色比較マトリクス -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+              3. 記録済み資料アーカイブ＆部品色比較マトリクス
+              <span id="archive-count-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">2 / 2件</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">部品ごとの発色傾向を横並びで比較できます（自動保存：localStorage）</p>
+          </div>
+
+          <!-- 検索・フィルタ -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="archive-search" oninput="renderArchiveTable()" placeholder="遺跡名・ID・地域・メモで検索..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 w-48 sm:w-56">
+            <select id="archive-filter-tone" onchange="renderArchiveTable()" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <option value="ALL">すべての色調</option>
+              <option value="GOLD_HIGH">濃厚黄金色系（24K〜22K）</option>
+              <option value="GOLD_PALE">淡黄・青白金色系（Agリッチ）</option>
+              <option value="GOLD_STD">標準山吹色系（18K 2N-3N）</option>
+              <option value="GOLD_RED">赤み金色系（18K 4N-6N）</option>
+              <option value="SILVER">銀白色系（Agリッチ）</option>
+              <option value="TARNISH">銀灰・硫化黒変系</option>
+              <option value="COPPER">赤銅・青銅素地系</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- テーブルラッパー（横スクロール対応） -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-[11px] font-bold border-b border-slate-200">
+                <th class="p-2.5 w-44">遺跡・古墳 / 資料ID</th>
+                <th class="p-2.5">部品別の色調・推定配合（左から順に構成部品）</th>
+                <th class="p-2.5 w-48">全体観察メモ</th>
+                <th class="p-2.5 w-24 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="archive-tbody" class="divide-y divide-slate-200 text-xs"><tr class="hover:bg-slate-50/90 transition align-top">
+          <td class="p-2.5">
+            <div class="font-bold text-slate-900 text-xs">立山山8号墳（参考テンプレート）</div>
+            <div class="font-bold text-emerald-800 text-xs mt-0.5">垂飾付耳飾 A-1</div>
+            <div class="text-[10px] text-slate-500 mt-1">九州・熊本（百済・加耶系譜） / 5世紀後半</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="① 主環（耳環） | 濃厚黄金色（24K〜22K相当） | Au92/Ag5/Cu3 | 状態:良好な光沢 | メモ:中実金環・高品位">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#F4C63B;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">主環:</span>
+                <span class="text-slate-700">濃厚黄金色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(92/5/3)</span>
+                
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="② 遊環・連結金具 | 濃厚黄金色（24K〜22K相当） | Au88/Ag8/Cu4 | 状態:良好な光沢 | メモ:細い金線巻き">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#F2C944;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">遊環・連結金具:</span>
+                <span class="text-slate-700">濃厚黄金色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(88/8/4)</span>
+                
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="③ 中間飾（空玉・粒金） | 標準山吹色（18K 2N〜3N相当） | Au82/Ag12/Cu6 | 状態:良好な光沢 | メモ:粒金細工・蝋付け部やや淡色">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#EECC52;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">中間飾:</span>
+                <span class="text-slate-700">標準山吹色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(82/12/6)</span>
+                
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="④ 垂下鎖（兵庫鎖） | 標準山吹色（18K 2N〜3N相当） | Au76/Ag16/Cu8 | 状態:良好な光沢 | メモ:屈曲性確保のため銀分やや多めか">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#EACF60;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">垂下鎖:</span>
+                <span class="text-slate-700">標準山吹色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(76/16/8)</span>
+                
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="⑤ 垂飾（心葉形・歩揺） | 濃厚黄金色（24K〜22K相当） | Au90/Ag6/Cu4 | 状態:良好な光沢 | メモ:薄板打出し・濃厚発色">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#F3C73E;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">垂飾:</span>
+                <span class="text-slate-700">濃厚黄金色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(90/6/4)</span>
+                
+              </div>
+            </div>
+          
+            </div>
+          </td>
+          <td class="p-2.5 text-[11px] text-slate-600 leading-relaxed">
+            全体的に極めて良質な黄金色を保つが、垂下鎖と空玉でわずかに銀分の違いによる明度差が観察される。
+          </td>
+          <td class="p-2.5 text-center">
+            <div class="flex flex-col gap-1">
+              <button type="button" onclick="editRecord('sample_tateyamayama_8')" class="px-2 py-1 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">編集</button>
+              <button type="button" onclick="deleteRecord('sample_tateyamayama_8')" class="px-2 py-1 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded transition">削除</button>
+            </div>
+          </td>
+        </tr><tr class="hover:bg-slate-50/90 transition align-top">
+          <td class="p-2.5">
+            <div class="font-bold text-slate-900 text-xs">畦地1号墳（参考テンプレート）</div>
+            <div class="font-bold text-emerald-800 text-xs mt-0.5">耳飾 1号（左）</div>
+            <div class="text-[10px] text-slate-500 mt-1">近畿・奈良 / 6世紀前半</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="① 主環（耳環） | 標準山吹色（18K 2N〜3N相当） | Au75/Ag13/Cu13 | 状態:鍍金・金張り剥落 | メモ:残存金張り部から測色、剥落部は緑青">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#E6BE53;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">主環:</span>
+                <span class="text-slate-700">標準山吹色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(75/13/13)</span>
+                <span class="ml-1 px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">鍍金・金張り剥落</span>
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="② 遊環・連結金具 | 銀灰・硫化黒変傾向（Ag-Cu共晶系） | Au4/Ag62/Cu34 | 状態:硫化黒変 | メモ:銀線・表面黒変">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#C7BCB5;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">遊環・連結金具:</span>
+                <span class="text-slate-700">銀灰・硫化黒変傾向</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(4/62/34)</span>
+                <span class="ml-1 px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">硫化黒変</span>
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="③ 中間飾（空玉） | 淡黄・青白金色（自然金/Agリッチ） | Au58/Ag34/Cu8 | 状態:良好な光沢 | メモ:白っぽい淡黄色（銀リッチ合金か）">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#E5DC7E;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">中間飾:</span>
+                <span class="text-slate-700">淡黄・青白金色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(58/34/8)</span>
+                
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="④ 垂下鎖 | 銀白色（銀・SV925相当） | Au2/Ag90/Cu8 | 状態:硫化黒変 | メモ:銀製鎖・一部光沢残存">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#E7E9EB;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">垂下鎖:</span>
+                <span class="text-slate-700">銀白色</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(2/90/8)</span>
+                <span class="ml-1 px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">硫化黒変</span>
+              </div>
+            </div>
+          
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="⑤ 垂飾（水滴形） | 赤銅・青銅素地（Cuリッチ・剥落部） | Au2/Ag4/Cu94 | 状態:緑青・銅錆 | メモ:鍍金完全剥落・銅素地露出">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:#D87A56;"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">垂飾:</span>
+                <span class="text-slate-700">赤銅・青銅素地</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(2/4/94)</span>
+                <span class="ml-1 px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">緑青・銅錆</span>
+              </div>
+            </div>
+          
+            </div>
+          </td>
+          <td class="p-2.5 text-[11px] text-slate-600 leading-relaxed">
+            主環は銅芯金張りの剥落が見られ、垂下飾は銀白色〜淡黄白色の銀製・低品位金合金主体とみられる。
+          </td>
+          <td class="p-2.5 text-center">
+            <div class="flex flex-col gap-1">
+              <button type="button" onclick="editRecord('sample_azechi_1')" class="px-2 py-1 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">編集</button>
+              <button type="button" onclick="deleteRecord('sample_azechi_1')" class="px-2 py-1 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded transition">削除</button>
+            </div>
+          </td>
+        </tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 定数・観察用プリセット・表面状態定義
+    // =========================================================================
+    const STORAGE_KEY = 'earring_color_archive_v1';
+    const PASSCODE_HASH_KEY = 'earring_color_passcode_hash_v1';
+
+    // 観察用プリセット（考古資料の目視判定向け7区分）
+    const OBSERVATION_PRESETS = [
+      {
+        id: 'GOLD_HIGH',
+        label: '濃厚黄金色（24K〜22K相当）',
+        shortLabel: '濃厚黄金色',
+        au: 94.0, ag: 3.5, cu: 2.5,
+        desc: '純金〜22Kに相当する極めて彩度の高い黄金色。精錬度の高い純金製パーツや厚手の純金鍍金に見られる。'
+      },
+      {
+        id: 'GOLD_PALE',
+        label: '淡黄・青白金色（自然金/Agリッチ）',
+        shortLabel: '淡黄・青白金色',
+        au: 62.0, ag: 32.0, cu: 6.0,
+        desc: '銀の含有率が高く、白っぽく淡いレモンイエロー〜青白みを帯びる。自然金（エレクトラム）や銀分が多い金合金の特徴。'
+      },
+      {
+        id: 'GOLD_STD',
+        label: '標準山吹色（18K 2N〜3N相当）',
+        shortLabel: '標準山吹色',
+        au: 75.0, ag: 12.5, cu: 12.5,
+        desc: '銀の白さと銅の赤みが拮抗する標準的な黄金色。渡来系金工品や良質な鍍金・金張り表現にみられる色調。'
+      },
+      {
+        id: 'GOLD_RED',
+        label: '赤み金色（18K 4N〜6N・Cuリッチ）',
+        shortLabel: '赤み金色',
+        au: 72.0, ag: 5.0, cu: 23.0,
+        desc: '銅の割合が高く、温かみのあるピンク〜赤橙色を帯びた金色。意図的な銅添加や銅下地との拡散、あるいは銅錆の影響を考慮。'
+      },
+      {
+        id: 'SILVER',
+        label: '銀白色（銀・SV925相当）',
+        shortLabel: '銀白色',
+        au: 2.0, ag: 90.0, cu: 8.0,
+        desc: '可視光を均等に反射する明るい銀白色。銀製耳環・銀線・銀張りの残存部などに該当する。'
+      },
+      {
+        id: 'TARNISH',
+        label: '銀灰・硫化黒変傾向（Ag-Cu共晶系）',
+        shortLabel: '銀灰・黒変傾向',
+        au: 4.0, ag: 62.0, cu: 34.0,
+        desc: '銀と銅が混在しやや鈍い灰白色〜淡黄灰色を示す領域。埋蔵環境下での硫化（黒変）や銅の腐食を受けやすい組成。'
+      },
+      {
+        id: 'COPPER',
+        label: '赤銅・青銅素地（Cuリッチ・剥落部）',
+        shortLabel: '赤銅・素地露出',
+        au: 2.0, ag: 4.0, cu: 94.0,
+        desc: '銅特有の赤橙色〜暗赤褐色。鍍金・金張りが剥落して露出した銅芯・青銅地金、または銅製部品の色調。'
+      }
+    ];
+
+    // 表面状態タグ選択肢
+    const SURFACE_CONDITIONS = [
+      '良好な光沢',
+      '鍍金・金張り剥落',
+      '硫化黒変',
+      '緑青・銅錆',
+      '摩耗・傷あり',
+      '土砂付着・未クリーニング'
+    ];
+
+    // デフォルトの垂飾付耳飾 部品リスト
+    const DEFAULT_PART_NAMES = [
+      '① 主環（耳環）',
+      '② 遊環・連結金具',
+      '③ 中間飾（空玉・花形など）',
+      '④ 垂下鎖（兵庫鎖など）',
+      '⑤ 垂飾（水滴形・心葉形など）'
+    ];
+
+    // =========================================================================
+    // 2. アプリケーション状態管理
+    // =========================================================================
+    let currentAu = 75.0;
+    let currentAg = 12.5;
+    let currentCu = 12.5;
+    let isDraggingTernary = false;
+
+    let currentParts = []; // フォーム上で編集中の部品配列
+    let archiveRecords = []; // localStorageに保存される耳飾レコード一覧
+    let pickedPhotoRGB = null; // 写真スポイトで取得したRGB
+
+    // =========================================================================
+    // 3. 光学的・冶金学的発色モデル（Au-Ag-Cu -> RGB変換）
+    // =========================================================================
+    function computeAlloyRGB(auPct, agPct, cuPct) {
+      const total = auPct + agPct + cuPct || 100;
+      const au = auPct / total;
+      const ag = agPct / total;
+      const cu = cuPct / total;
+
+      // 各純金属の代表的金属反射RGB（sRGB空間での視覚近似）
+      // Au: 濃厚な黄金色 (246, 196, 52)
+      // Ag: 明るくわずかに冷たい銀白色 (234, 237, 240)
+      // Cu: 赤橙色の純銅色 (216, 118, 82)
+      const rgbAu = [246, 196, 52];
+      const rgbAg = [234, 237, 240];
+      const rgbCu = [216, 118, 82];
+
+      // 線形補間をベースにしつつ、現実のAu-Ag-Cu合金の非線形な色変化（少量のCuで赤みが増し、Agで急速に白化する光学特性）を補正
+      let r = au * rgbAu[0] + ag * rgbAg[0] + cu * rgbCu[0];
+      let g = au * rgbAu[1] + ag * rgbAg[1] + cu * rgbCu[1];
+      let b = au * rgbAu[2] + ag * rgbAg[2] + cu * rgbCu[2];
+
+      // 銀による青色反射の回復（Agが35%を超えると急速に白っぽくなる特性）
+      if (ag > 0.25) {
+        const silverBoost = Math.pow((ag - 0.25) / 0.75, 1.35) * 28;
+        b = Math.min(245, b + silverBoost);
+        g = Math.min(242, g + silverBoost * 0.45);
+      }
+
+      // 銅による短波長吸収の強調（Cuが15%〜45%領域でのピンク〜レッドゴールド発色）
+      if (cu > 0.10 && au > 0.30) {
+        const redShift = Math.sin(Math.min(1, cu * 2.2) * Math.PI * 0.5) * 14;
+        r = Math.min(250, r + redShift * 0.5);
+        g = Math.max(85, g - redShift * 0.65);
+        b = Math.max(45, b - redShift * 0.55);
+      }
+
+      // Ag-Cu共晶領域（Auが少なくAgとCuが混ざる領域）のやや鈍い灰味表現
+      if (au < 0.15 && ag > 0.20 && cu > 0.20) {
+        const eutecticDull = 4 * ag * cu * 18;
+        r -= eutecticDull;
+        g -= eutecticDull;
+        b -= eutecticDull * 0.8;
+      }
+
+      return {
+        r: Math.round(Math.max(0, Math.min(255, r))),
+        g: Math.round(Math.max(0, Math.min(255, g))),
+        b: Math.round(Math.max(0, Math.min(255, b)))
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    // 現在の配合から観察カテゴリ・ISO近似・解説文を判定
+    function classifyAlloyTone(au, ag, cu) {
+      const karat = (au / 100) * 24;
+      const permille = Math.round(au * 10);
+
+      let categoryId = 'GOLD_STD';
+      let categoryName = '標準山吹色（18K 2N〜3N相当）';
+      let isoLabel = 'ISO 2N〜3N 相当';
+      let note = '銀の白さと銅の赤みが拮抗する標準的な黄金色。渡来系金工品や良質な鍍金・金張り表現にみられる色調。';
+
+      if (au >= 85) {
+        categoryId = 'GOLD_HIGH';
+        categoryName = '濃厚黄金色（24K〜22K相当）';
+        isoLabel = '高純度金 (21K〜24K)';
+        note = '純金〜22Kに相当する彩度の高い黄金色。精錬度の高い純金製パーツや厚手の純金鍍金に見られる。';
+      } else if (au < 20) {
+        if (ag >= 72) {
+          categoryId = 'SILVER';
+          categoryName = '銀白色（銀・SV925相当）';
+          isoLabel = 'Agリッチ (純銀〜SV900)';
+          note = '可視光を均等に反射する明るい銀白色。銀製耳環・銀線・銀張りの残存部などに該当する。';
+        } else if (cu >= 72) {
+          categoryId = 'COPPER';
+          categoryName = '赤銅・青銅素地（Cuリッチ・剥落部）';
+          isoLabel = 'Cuリッチ (純銅〜青銅系)';
+          note = '銅特有の赤橙色〜暗赤褐色。鍍金・金張りが剥落して露出した銅芯・青銅地金、または銅製部品の色調。';
+        } else {
+          categoryId = 'TARNISH';
+          categoryName = '銀灰・硫化黒変傾向（Ag-Cu共晶系）';
+          isoLabel = 'Ag-Cu共晶領域';
+          note = '銀と銅が混在しやや鈍い灰白色〜淡黄灰色を示す領域。埋蔵環境下での硫化（黒変）や銅の腐食を受けやすい組成。';
+        }
+      } else {
+        // Au 20%〜85%の中間領域：AgとCuの比率で分岐
+        if (ag >= cu * 1.45) {
+          categoryId = 'GOLD_PALE';
+          categoryName = '淡黄・青白金色（自然金/Agリッチ）';
+          isoLabel = 'ISO 0N〜1N / 自然金系';
+          note = '銀の含有率が高く、白っぽく淡いレモンイエロー〜青白みを帯びる。自然金（エレクトラム）や銀分が多い金合金の特徴。';
+        } else if (cu >= ag * 1.45) {
+          categoryId = 'GOLD_RED';
+          categoryName = '赤み金色（18K 4N〜6N・Cuリッチ）';
+          isoLabel = 'ISO 4N〜6N 相当';
+          note = '銅の割合が高く、温かみのあるピンク〜赤橙色を帯びた金色。意図的な銅添加や銅下地との拡散、あるいは銅錆の影響を考慮。';
+        } else {
+          categoryId = 'GOLD_STD';
+          categoryName = '標準山吹色（18K 2N〜3N相当）';
+          isoLabel = 'ISO 2N〜3N 相当';
+          note = '銀の白さと銅の赤みがバランスよく混ざる黄金色。金工品の標準的な金色発色。';
+        }
+      }
+
+      return {
+        categoryId,
+        categoryName,
+        isoLabel,
+        karatText: `${karat.toFixed(1)}K (${permille}‰)`,
+        note
+      };
+    }
+
+    // =========================================================================
+    // 4. ギブスの三角図（三元カラーマップ）キャンバス描画＆座標計算
+    // =========================================================================
+    const ternaryCanvas = document.getElementById('ternary-canvas');
+    const ternaryCtx = ternaryCanvas.getContext('2d');
+    let offscreenTriangleCanvas = null; // グラデーション背景キャッシュ用
+
+    function getTriangleVertices(w, h) {
+      const padTop = h * 0.11;
+      const padBottom = h * 0.12;
+      const availH = h - padTop - padBottom;
+      const side = Math.min(w * 0.84, availH / (Math.sqrt(3) / 2));
+      const triH = side * (Math.sqrt(3) / 2);
+
+      const cx = w / 2;
+      const topY = (h - triH) / 2 - h * 0.01;
+      const botY = topY + triH;
+
+      return {
+        top: { x: cx, y: topY },               // Au 100%
+        left: { x: cx - side / 2, y: botY },   // Ag 100%
+        right: { x: cx + side / 2, y: botY },  // Cu 100%
+        side,
+        triH
+      };
+    }
+
+    // 配合比率(au, ag, cu: 0..100) -> キャンバス座標(x, y)
+    function compositionToXY(au, ag, cu, v) {
+      const wAu = au / 100;
+      const wAg = ag / 100;
+      const wCu = cu / 100;
+      return {
+        x: wAu * v.top.x + wAg * v.left.x + wCu * v.right.x,
+        y: wAu * v.top.y + wAg * v.left.y + wCu * v.right.y
+      };
+    }
+
+    // キャンバス座標(px, py) -> バリセントリック座標(au, ag, cu: 0..100, 三角形外ならクランプ)
+    function xyToComposition(px, py, v) {
+      const x1 = v.top.x, y1 = v.top.y;
+      const x2 = v.left.x, y2 = v.left.y;
+      const x3 = v.right.x, y3 = v.right.y;
+
+      const detT = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3);
+      let w1 = ((y2 - y3) * (px - x3) + (x3 - x2) * (py - y3)) / detT;
+      let w2 = ((y3 - y1) * (px - x3) + (x1 - x3) * (py - y3)) / detT;
+      let w3 = 1 - w1 - w2;
+
+      // 三角形内部へクランプ（重み付き投影）
+      w1 = Math.max(0, w1);
+      w2 = Math.max(0, w2);
+      w3 = Math.max(0, w3);
+      const sum = w1 + w2 + w3 || 1;
+      w1 /= sum;
+      w2 /= sum;
+      w3 /= sum;
+
+      // 0.5%刻みに丸めつつ合計100%を維持
+      let au = Math.round(w1 * 200) / 2;
+      let ag = Math.round(w2 * 200) / 2;
+      let cu = Math.round((100 - au - ag) * 2) / 2;
+      if (cu < 0) {
+        cu = 0;
+        ag = Math.round((100 - au) * 2) / 2;
+      }
+      return { au, ag, cu };
+    }
+
+    // 三角形内部のカラーグラデーションをオフスクリーン生成（高速描画用）
+    function buildTernaryGradientCache(w, h) {
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const ctx = off.getContext('2d');
+      const v = getTriangleVertices(w, h);
+
+      const imgData = ctx.createImageData(w, h);
+      const data = imgData.data;
+
+      const x1 = v.top.x, y1 = v.top.y;
+      const x2 = v.left.x, y2 = v.left.y;
+      const x3 = v.right.x, y3 = v.right.y;
+      const detT = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3);
+
+      const minX = Math.max(0, Math.floor(v.left.x) - 2);
+      const maxX = Math.min(w - 1, Math.ceil(v.right.x) + 2);
+      const minY = Math.max(0, Math.floor(v.top.y) - 2);
+      const maxY = Math.min(h - 1, Math.ceil(v.left.y) + 2);
+
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const w1 = ((y2 - y3) * (px - x3) + (x3 - x2) * (py - y3)) / detT;
+          const w2 = ((y3 - y1) * (px - x3) + (x1 - x3) * (py - y3)) / detT;
+          const w3 = 1 - w1 - w2;
+
+          if (w1 >= -0.004 && w2 >= -0.004 && w3 >= -0.004) {
+            const c1 = Math.max(0, w1);
+            const c2 = Math.max(0, w2);
+            const c3 = Math.max(0, w3);
+            const rgb = computeAlloyRGB(c1 * 100, c2 * 100, c3 * 100);
+            const idx = (py * w + px) * 4;
+            data[idx] = rgb.r;
+            data[idx + 1] = rgb.g;
+            data[idx + 2] = rgb.b;
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return off;
+    }
+
+    function drawTernaryDiagram() {
+      const container = document.getElementById('ternary-container');
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(260, Math.floor(rect.width * dpr));
+      const h = Math.max(240, Math.floor(rect.height * dpr));
+
+      if (ternaryCanvas.width !== w || ternaryCanvas.height !== h || !offscreenTriangleCanvas) {
+        ternaryCanvas.width = w;
+        ternaryCanvas.height = h;
+        offscreenTriangleCanvas = buildTernaryGradientCache(w, h);
+      }
+
+      const ctx = ternaryCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      // 背景グラデーションコピー
+      ctx.drawImage(offscreenTriangleCanvas, 0, 0);
+
+      const v = getTriangleVertices(w, h);
+
+      // 三角形の外枠線
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(v.top.x, v.top.y);
+      ctx.lineTo(v.left.x, v.left.y);
+      ctx.lineTo(v.right.x, v.right.y);
+      ctx.closePath();
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      // 水平の等品位補助線（18K=75%, 14K=58.5%, 10K=41.7%）
+      const karatLines = [
+        { au: 75.0, label: '18K (75%)' },
+        { au: 58.5, label: '14K (58.5%)' },
+        { au: 41.7, label: '10K (41.7%)' }
+      ];
+
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.lineWidth = 1.1 * dpr;
+      ctx.font = `bold ${Math.round(10 * dpr)}px "BIZ UDGothic", sans-serif`;
+
+      karatLines.forEach(line => {
+        const pLeft = compositionToXY(line.au, 100 - line.au, 0, v);
+        const pRight = compositionToXY(line.au, 0, 100 - line.au, v);
+        ctx.beginPath();
+        ctx.moveTo(pLeft.x, pLeft.y);
+        ctx.lineTo(pRight.x, pRight.y);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.stroke();
+
+        // 右端に品位ラベル表示
+        ctx.fillStyle = '#334155';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(line.label, pRight.x + 5 * dpr, pRight.y);
+      });
+      ctx.setLineDash([]);
+
+      // 主要規格点の小さな目印（0N, 3N, 5N, SV925）
+      const benchmarks = [
+        { name: '0N', au: 58.5, ag: 32.0, cu: 9.5 },
+        { name: '3N', au: 75.0, ag: 12.5, cu: 12.5 },
+        { name: '5N', au: 75.0, ag: 4.5, cu: 20.5 },
+        { name: 'SV925', au: 0, ag: 92.5, cu: 7.5 }
+      ];
+      benchmarks.forEach(bm => {
+        const pt = compositionToXY(bm.au, bm.ag, bm.cu, v);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.5 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.font = `${Math.round(9.5 * dpr)}px "BIZ UDGothic", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(bm.name, pt.x, pt.y - 6 * dpr);
+      });
+
+      // 頂点ラベル（Au / Ag / Cu）
+      ctx.font = `bold ${Math.round(12 * dpr)}px "BIZ UDGothic", sans-serif`;
+      ctx.fillStyle = '#78350f';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Au 100%（純金）', v.top.x, v.top.y - 6 * dpr);
+
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Ag 100%（純銀）', v.left.x + 12 * dpr, v.left.y + 7 * dpr);
+
+      ctx.fillStyle = '#9a3412';
+      ctx.fillText('Cu 100%（純銅）', v.right.x - 12 * dpr, v.right.y + 7 * dpr);
+
+      // 現在選択中のマーカー描画
+      const curPt = compositionToXY(currentAu, currentAg, currentCu, v);
+      const curRGB = computeAlloyRGB(currentAu, currentAg, currentCu);
+
+      // 外側ハロー
+      ctx.beginPath();
+      ctx.arc(curPt.x, curPt.y, 11 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 2.5 * dpr;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      // 内側カラーサークル
+      ctx.beginPath();
+      ctx.arc(curPt.x, curPt.y, 6.5 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = rgbToHex(curRGB.r, curRGB.g, curRGB.b);
+      ctx.fill();
+      ctx.lineWidth = 1 * dpr;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // 三角図のマウス／タッチ操作イベント登録
+    function handleTernaryPointer(clientX, clientY) {
+      const rect = ternaryCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const px = (clientX - rect.left) * dpr;
+      const py = (clientY - rect.top) * dpr;
+      const v = getTriangleVertices(ternaryCanvas.width, ternaryCanvas.height);
+      const comp = xyToComposition(px, py, v);
+      setComposition(comp.au, comp.ag, comp.cu);
+    }
+
+    ternaryCanvas.addEventListener('mousedown', (e) => {
+      isDraggingTernary = true;
+      handleTernaryPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingTernary) return;
+      handleTernaryPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => {
+      isDraggingTernary = false;
+    });
+
+    ternaryCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      isDraggingTernary = true;
+      const touch = e.touches[0];
+      handleTernaryPointer(touch.clientX, touch.clientY);
+    }, { passive: false });
+    ternaryCanvas.addEventListener('touchmove', (e) => {
+      if (!isDraggingTernary) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      handleTernaryPointer(touch.clientX, touch.clientY);
+    }, { passive: false });
+    ternaryCanvas.addEventListener('touchend', () => {
+      isDraggingTernary = false;
+    });
+
+    // =========================================================================
+    // 5. スライダー・プリセット・UI同期更新
+    // =========================================================================
+    function setComposition(au, ag, cu) {
+      currentAu = Math.max(0, Math.min(100, Math.round(au * 2) / 2));
+      currentAg = Math.max(0, Math.min(100, Math.round(ag * 2) / 2));
+      currentCu = Math.max(0, Math.min(100, Math.round(cu * 2) / 2));
+
+      // 合計100%保証
+      const sum = currentAu + currentAg + currentCu;
+      if (Math.abs(sum - 100) > 0.01) {
+        currentCu = Math.max(0, Math.round((100 - currentAu - currentAg) * 2) / 2);
+      }
+
+      document.getElementById('slider-au').value = currentAu;
+      document.getElementById('slider-ag').value = currentAg;
+      document.getElementById('slider-cu').value = currentCu;
+
+      document.getElementById('val-au').textContent = currentAu.toFixed(1);
+      document.getElementById('val-ag').textContent = currentAg.toFixed(1);
+      document.getElementById('val-cu').textContent = currentCu.toFixed(1);
+
+      const rgb = computeAlloyRGB(currentAu, currentAg, currentCu);
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+      const info = classifyAlloyTone(currentAu, currentAg, currentCu);
+
+      document.getElementById('current-swatch').style.backgroundColor = hex;
+      document.getElementById('current-hex').textContent = hex;
+      document.getElementById('result-category').textContent = info.categoryName;
+      document.getElementById('result-ratio').textContent = `Au${Math.round(currentAu)} / Ag${Math.round(currentAg)} / Cu${Math.round(currentCu)}`;
+      document.getElementById('result-karat').textContent = info.karatText;
+      document.getElementById('result-note').textContent = info.note;
+
+      // 写真比較パネル側のシミュレーター色も同期
+      document.getElementById('compare-sim-swatch').style.backgroundColor = hex;
+      document.getElementById('compare-sim-hex').textContent = hex;
+
+      drawTernaryDiagram();
+    }
+
+    // Auスライダー変更時：残りをAgとCuの比率を保って再配分
+    document.getElementById('slider-au').addEventListener('input', (e) => {
+      const newAu = parseFloat(e.target.value);
+      const rem = 100 - newAu;
+      const oldOther = currentAg + currentCu;
+      let newAg, newCu;
+      if (oldOther > 0.01) {
+        newAg = rem * (currentAg / oldOther);
+        newCu = rem - newAg;
+      } else {
+        newAg = rem / 2;
+        newCu = rem / 2;
+      }
+      setComposition(newAu, newAg, newCu);
+    });
+
+    // Agスライダー変更時：Auを優先維持し、不足分だけAuを削る
+    document.getElementById('slider-ag').addEventListener('input', (e) => {
+      const newAg = parseFloat(e.target.value);
+      let newAu = currentAu;
+      if (newAg + newAu > 100) {
+        newAu = 100 - newAg;
+      }
+      const newCu = 100 - newAu - newAg;
+      setComposition(newAu, newAg, newCu);
+    });
+
+    // Cuスライダー変更時：Auを優先維持し、不足分だけAuを削る
+    document.getElementById('slider-cu').addEventListener('input', (e) => {
+      const newCu = parseFloat(e.target.value);
+      let newAu = currentAu;
+      if (newCu + newAu > 100) {
+        newAu = 100 - newCu;
+      }
+      const newAg = 100 - newAu - newCu;
+      setComposition(newAu, newAg, newCu);
+    });
+
+    function resetToDefaultColor() {
+      setComposition(75.0, 12.5, 12.5);
+    }
+
+    function renderPresetButtons() {
+      const container = document.getElementById('preset-buttons');
+      container.innerHTML = '';
+      OBSERVATION_PRESETS.forEach(p => {
+        const rgb = computeAlloyRGB(p.au, p.ag, p.cu);
+        const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flex items-center gap-2 p-1.5 text-left rounded-lg border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition bg-white';
+        btn.onclick = () => {
+          setComposition(p.au, p.ag, p.cu);
+          showToast(`プリセット「${p.shortLabel}」を選択しました`);
+        };
+        btn.innerHTML = `
+          <span class="w-5 h-5 rounded-md metallic-swatch border border-slate-300 shrink-0" style="background-color:${hex};"></span>
+          <span class="text-[11px] font-bold text-slate-700 leading-tight truncate">${p.label}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 6. 画像スポイト比較機能
+    // =========================================================================
+    function toggleEyedropperPanel() {
+      const panel = document.getElementById('eyedropper-panel');
+      const icon = document.getElementById('eyedropper-toggle-icon');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        icon.textContent = '▲ 閉じる';
+      } else {
+        panel.classList.add('hidden');
+        icon.textContent = '▼ 開く';
+      }
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.getElementById('photo-canvas');
+          const ctx = canvas.getContext('2d');
+          // 解像度を適度に抑えて高速化
+          const maxDim = 600;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round(h * (maxDim / w));
+              w = maxDim;
+            } else {
+              w = Math.round(w * (maxDim / h));
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const wrapper = document.getElementById('photo-canvas-wrapper');
+          wrapper.classList.remove('hidden');
+          wrapper.classList.add('flex');
+          showToast('写真を読み込みました。金属部分をクリックして色を抽出できます');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('photo-canvas').addEventListener('click', function(e) {
+      const canvas = this;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = Math.floor((e.clientX - rect.left) * scaleX);
+      const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+      const ctx = canvas.getContext('2d');
+      // 3x3ピクセルの平均を取得してノイズを軽減
+      const sx = Math.max(0, x - 1);
+      const sy = Math.max(0, y - 1);
+      const sw = Math.min(3, canvas.width - sx);
+      const sh = Math.min(3, canvas.height - sy);
+      const data = ctx.getImageData(sx, sy, sw, sh).data;
+
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        rSum += data[i];
+        gSum += data[i + 1];
+        bSum += data[i + 2];
+        count++;
+      }
+      const r = Math.round(rSum / count);
+      const g = Math.round(gSum / count);
+      const b = Math.round(bSum / count);
+      const hex = rgbToHex(r, g, b);
+
+      pickedPhotoRGB = { r, g, b };
+      document.getElementById('picked-photo-swatch').style.backgroundColor = hex;
+      document.getElementById('picked-photo-hex').textContent = hex;
+      document.getElementById('btn-match-photo').disabled = false;
+    });
+
+    // 写真抽出色に色相・彩度比率が最も近いAu-Ag-Cu配合をグリッド探索で推定
+    function matchPhotoColorToTernary() {
+      if (!pickedPhotoRGB) return;
+
+      // 照明の明暗差を吸収するため、RGBを明度正規化した色度ベクトルで距離比較
+      const pSum = (pickedPhotoRGB.r + pickedPhotoRGB.g + pickedPhotoRGB.b) || 1;
+      const pr = pickedPhotoRGB.r / pSum;
+      const pg = pickedPhotoRGB.g / pSum;
+      const pb = pickedPhotoRGB.b / pSum;
+
+      let bestDist = Infinity;
+      let bestComp = { au: 75, ag: 12.5, cu: 12.5 };
+
+      for (let au = 0; au <= 100; au += 2) {
+        for (let ag = 0; ag <= 100 - au; ag += 2) {
+          const cu = 100 - au - ag;
+          const rgb = computeAlloyRGB(au, ag, cu);
+          const s = (rgb.r + rgb.g + rgb.b) || 1;
+          const cr = rgb.r / s;
+          const cg = rgb.g / s;
+          const cb = rgb.b / s;
+
+          // 色度距離 + わずかな絶対明度差ペナルティ
+          const chromDist = Math.pow(pr - cr, 2) + Math.pow(pg - cg, 2) + Math.pow(pb - cb, 2);
+          const lumDiff = Math.abs((pSum / 3) - (s / 3)) / 255;
+          const totalDist = chromDist + lumDiff * 0.015;
+
+          if (totalDist < bestDist) {
+            bestDist = totalDist;
+            bestComp = { au, ag, cu };
+          }
+        }
+      }
+
+      setComposition(bestComp.au, bestComp.ag, bestComp.cu);
+      showToast('写真抽出色に近い推定配合を三角図に反映しました');
+    }
+
+    // =========================================================================
+    // 7. 垂飾付耳飾 部品別記録フォーム管理
+    // =========================================================================
+    function createEmptyPart(name = '') {
+      return {
+        uid: 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        name: name,
+        recorded: false,
+        au: 75.0,
+        ag: 12.5,
+        cu: 12.5,
+        hex: '#E6BE53',
+        categoryId: 'GOLD_STD',
+        categoryName: '未判定',
+        condition: '良好な光沢',
+        note: ''
+      };
+    }
+
+    function initDefaultParts() {
+      currentParts = DEFAULT_PART_NAMES.map(name => createEmptyPart(name));
+      renderPartsList();
+    }
+
+    function addPartSlot() {
+      const nextNum = currentParts.length + 1;
+      currentParts.push(createEmptyPart(`⑥ 追加部品_${nextNum}`));
+      renderPartsList();
+    }
+
+    function removePartSlot(uid) {
+      if (currentParts.length <= 1) {
+        showToast('最低1つの部品スロットが必要です', 'error');
+        return;
+      }
+      currentParts = currentParts.filter(p => p.uid !== uid);
+      renderPartsList();
+    }
+
+    // シミュレーターの現在色を該当部品スロットへ反映
+    function applyCurrentColorToPart(uid) {
+      const part = currentParts.find(p => p.uid === uid);
+      if (!part) return;
+
+      const rgb = computeAlloyRGB(currentAu, currentAg, currentCu);
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+      const info = classifyAlloyTone(currentAu, currentAg, currentCu);
+
+      part.recorded = true;
+      part.au = currentAu;
+      part.ag = currentAg;
+      part.cu = currentCu;
+      part.hex = hex;
+      part.categoryId = info.categoryId;
+      part.categoryName = info.categoryName;
+
+      renderPartsList();
+      showToast(`「${part.name || '部品'}」に現在の色調（${info.categoryName}）を反映しました`);
+    }
+
+    // 部品スロットの色をクリックしたとき、逆にシミュレーターへ読み戻す機能
+    function loadPartColorToSimulator(uid) {
+      const part = currentParts.find(p => p.uid === uid);
+      if (!part || !part.recorded) return;
+      setComposition(part.au, part.ag, part.cu);
+      showToast(`「${part.name}」の色調をシミュレーターに呼び出しました`);
+    }
+
+    function updatePartField(uid, field, value) {
+      const part = currentParts.find(p => p.uid === uid);
+      if (!part) return;
+      part[field] = value;
+    }
+
+    function renderPartsList() {
+      const container = document.getElementById('parts-container');
+      container.innerHTML = '';
+
+      currentParts.forEach((part, index) => {
+        const row = document.createElement('div');
+        row.className = `p-2.5 rounded-xl border transition ${part.recorded ? 'bg-amber-50/40 border-amber-300' : 'bg-slate-50/70 border-slate-200'}`;
+
+        const swatchHtml = part.recorded
+          ? `<button type="button" onclick="loadPartColorToSimulator('${part.uid}')" title="クリックでこの色をシミュレーターに呼び出す" class="w-9 h-9 rounded-lg metallic-swatch border border-slate-400 shrink-0 cursor-pointer" style="background-color:${part.hex};"></button>`
+          : `<div class="w-9 h-9 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] text-slate-400 shrink-0">未記録</div>`;
+
+        const statusBadge = part.recorded
+          ? `<div class="text-[11px] font-bold text-slate-800 truncate">${part.categoryName}</div>
+             <div class="text-[10px] text-slate-500 font-mono">Au${Math.round(part.au)} / Ag${Math.round(part.ag)} / Cu${Math.round(part.cu)} (${part.hex})</div>`
+          : `<div class="text-[11px] text-slate-400">左のシミュレーターで色を選んで反映</div>`;
+
+        const conditionOptions = SURFACE_CONDITIONS.map(c =>
+          `<option value="${c}" ${part.condition === c ? 'selected' : ''}>${c}</option>`
+        ).join('');
+
+        row.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <!-- 部品名入力 -->
+            <div class="md:col-span-3">
+              <input type="text" value="${escapeHtml(part.name)}" onchange="updatePartField('${part.uid}', 'name', this.value)" placeholder="部品名" class="w-full px-2 py-1 text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+            </div>
+
+            <!-- 色見本＆反映ボタン -->
+            <div class="md:col-span-5 flex items-center gap-2">
+              ${swatchHtml}
+              <div class="flex-1 min-w-0">
+                ${statusBadge}
+              </div>
+              <button type="button" onclick="applyCurrentColorToPart('${part.uid}')" class="px-2.5 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-2xs transition shrink-0">
+                現在色を反映
+              </button>
+            </div>
+
+            <!-- 表面状態＆メモ＆削除 -->
+            <div class="md:col-span-4 flex items-center gap-1.5">
+              <select onchange="updatePartField('${part.uid}', 'condition', this.value)" class="px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800 max-w-[130px]">
+                ${conditionOptions}
+              </select>
+              <input type="text" value="${escapeHtml(part.note)}" onchange="updatePartField('${part.uid}', 'note', this.value)" placeholder="粒金・線材等メモ" class="flex-1 min-w-0 px-2 py-1 text-[11px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-slate-800">
+              <button type="button" onclick="removePartSlot('${part.uid}')" title="この部品行を削除" class="p-1 text-slate-400 hover:text-rose-600 rounded transition shrink-0">✕</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 8. アーカイブ保存・一覧表示・検索・編集・削除
+    // =========================================================================
+    function saveArtifactRecord(event) {
+      event.preventDefault();
+      const site = document.getElementById('meta-site').value.trim();
+      const artifactId = document.getElementById('meta-id').value.trim();
+      const region = document.getElementById('meta-region').value.trim();
+      const period = document.getElementById('meta-period').value.trim();
+      const note = document.getElementById('meta-note').value.trim();
+      const editingId = document.getElementById('editing-record-id').value;
+
+      if (!site || !artifactId) {
+        showToast('遺跡・古墳名と資料IDは必須項目です', 'error');
+        return;
+      }
+
+      const recordedPartsCount = currentParts.filter(p => p.recorded).length;
+      if (recordedPartsCount === 0) {
+        showToast('少なくとも1つの部品に色調を反映してください', 'error');
+        return;
+      }
+
+      const recordObj = {
+        id: editingId || ('rec_' + Date.now()),
+        updatedAt: new Date().toISOString(),
+        site,
+        artifactId,
+        region,
+        period,
+        note,
+        parts: JSON.parse(JSON.stringify(currentParts))
+      };
+
+      if (editingId) {
+        const idx = archiveRecords.findIndex(r => r.id === editingId);
+        if (idx !== -1) {
+          archiveRecords[idx] = recordObj;
+        } else {
+          archiveRecords.unshift(recordObj);
+        }
+        showToast(`「${site} ${artifactId}」の記録を更新しました`);
+      } else {
+        archiveRecords.unshift(recordObj);
+        showToast(`「${site} ${artifactId}」をアーカイブに登録しました`);
+      }
+
+      persistArchive();
+      renderArchiveTable();
+      resetForm();
+    }
+
+    function resetForm() {
+      document.getElementById('editing-record-id').value = '';
+      document.getElementById('form-mode-title').textContent = '2. 垂飾付耳飾 観察記録フォーム（新規登録）';
+      document.getElementById('submit-record-btn').innerHTML = '<span>✓ この耳飾の観察記録をアーカイブに保存</span>';
+      document.getElementById('meta-site').value = '';
+      document.getElementById('meta-id').value = '';
+      document.getElementById('meta-region').value = '';
+      document.getElementById('meta-period').value = '';
+      document.getElementById('meta-note').value = '';
+      initDefaultParts();
+    }
+
+    function editRecord(id) {
+      const rec = archiveRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      document.getElementById('editing-record-id').value = rec.id;
+      document.getElementById('form-mode-title').textContent = `2. 観察記録の編集モード（${rec.site} / ${rec.artifactId}）`;
+      document.getElementById('submit-record-btn').innerHTML = '<span>✓ 編集内容を上書き保存</span>';
+
+      document.getElementById('meta-site').value = rec.site || '';
+      document.getElementById('meta-id').value = rec.artifactId || '';
+      document.getElementById('meta-region').value = rec.region || '';
+      document.getElementById('meta-period').value = rec.period || '';
+      document.getElementById('meta-note').value = rec.note || '';
+
+      currentParts = JSON.parse(JSON.stringify(rec.parts));
+      renderPartsList();
+
+      // フォーム位置へスムーズスクロール
+      document.getElementById('earring-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`「${rec.site} ${rec.artifactId}」を編集フォームに読み込みました`);
+    }
+
+    function deleteRecord(id) {
+      const rec = archiveRecords.find(r => r.id === id);
+      if (!rec) return;
+
+      openConfirmModal(
+        '観察記録の削除',
+        `「${rec.site}（${rec.artifactId}）」の記録をアーカイブから削除しますか？この操作は取り消せません。`,
+        () => {
+          archiveRecords = archiveRecords.filter(r => r.id !== id);
+          persistArchive();
+          renderArchiveTable();
+          showToast('記録を削除しました');
+        }
+      );
+    }
+
+    function renderArchiveTable() {
+      const tbody = document.getElementById('archive-tbody');
+      const query = document.getElementById('archive-search').value.trim().toLowerCase();
+      const toneFilter = document.getElementById('archive-filter-tone').value;
+
+      const filtered = archiveRecords.filter(rec => {
+        const textMatch = !query ||
+          (rec.site && rec.site.toLowerCase().includes(query)) ||
+          (rec.artifactId && rec.artifactId.toLowerCase().includes(query)) ||
+          (rec.region && rec.region.toLowerCase().includes(query)) ||
+          (rec.period && rec.period.toLowerCase().includes(query)) ||
+          (rec.note && rec.note.toLowerCase().includes(query)) ||
+          rec.parts.some(p => (p.name && p.name.toLowerCase().includes(query)) || (p.note && p.note.toLowerCase().includes(query)));
+
+        const toneMatch = toneFilter === 'ALL' ||
+          rec.parts.some(p => p.recorded && p.categoryId === toneFilter);
+
+        return textMatch && toneMatch;
+      });
+
+      document.getElementById('archive-count-badge').textContent = `${filtered.length} / ${archiveRecords.length}件`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="p-8 text-center text-slate-400">
+              該当する観察記録がありません。上のフォームから新規登録するか、ヘッダーの「＋ 参考資料サンプル追加」をお試しください。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      filtered.forEach(rec => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/90 transition align-top';
+
+        // 部品ごとの色バッジ群を生成
+        const partsBadgesHtml = rec.parts.map(p => {
+          if (!p.recorded) {
+            return `
+              <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-400 text-[11px]">
+                <span class="w-3 h-3 rounded-xs bg-slate-200 inline-block"></span>
+                <span>${escapeHtml(p.name.replace(/^[①-⑩]\s*/, ''))}: 未記録</span>
+              </div>
+            `;
+          }
+          const shortPartName = p.name.replace(/^[①-⑩]\s*/, '').split('（')[0];
+          const shortTone = p.categoryName.split('（')[0];
+          return `
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-slate-300 shadow-2xs text-[11px]" title="${escapeHtml(p.name)} | ${escapeHtml(p.categoryName)} | Au${Math.round(p.au)}/Ag${Math.round(p.ag)}/Cu${Math.round(p.cu)} | 状態:${escapeHtml(p.condition)} ${p.note ? '| メモ:' + escapeHtml(p.note) : ''}">
+              <span class="w-4 h-4 rounded-sm metallic-swatch border border-slate-400 shrink-0" style="background-color:${p.hex};"></span>
+              <div class="leading-tight">
+                <span class="font-bold text-slate-800">${escapeHtml(shortPartName)}:</span>
+                <span class="text-slate-700">${escapeHtml(shortTone)}</span>
+                <span class="text-[10px] text-slate-500 font-mono ml-0.5">(${Math.round(p.au)}/${Math.round(p.ag)}/${Math.round(p.cu)})</span>
+                ${p.condition !== '良好な光沢' ? `<span class="ml-1 px-1 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">${escapeHtml(p.condition)}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        tr.innerHTML = `
+          <td class="p-2.5">
+            <div class="font-bold text-slate-900 text-xs">${escapeHtml(rec.site)}</div>
+            <div class="font-bold text-emerald-800 text-xs mt-0.5">${escapeHtml(rec.artifactId)}</div>
+            <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(rec.region || '-')} / ${escapeHtml(rec.period || '-')}</div>
+          </td>
+          <td class="p-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              ${partsBadgesHtml}
+            </div>
+          </td>
+          <td class="p-2.5 text-[11px] text-slate-600 leading-relaxed">
+            ${escapeHtml(rec.note || '—')}
+          </td>
+          <td class="p-2.5 text-center">
+            <div class="flex flex-col gap-1">
+              <button type="button" onclick="editRecord('${rec.id}')" class="px-2 py-1 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition">編集</button>
+              <button type="button" onclick="deleteRecord('${rec.id}')" class="px-2 py-1 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded transition">削除</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function persistArchive() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveRecords));
+      } catch (e) {
+        showToast('ブラウザの保存容量制限により保存できませんでした', 'error');
+      }
+    }
+
+    function loadArchiveFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          archiveRecords = JSON.parse(raw);
+        } else {
+          // 初回アクセス時は参考テンプレートを2件自動投入
+          archiveRecords = getInitialSampleData();
+          persistArchive();
+        }
+      } catch (e) {
+        archiveRecords = [];
+      }
+    }
+
+    // =========================================================================
+    // 9. サンプルテンプレート・CSV / JSON エクスポート＆インポート
+    // =========================================================================
+    function getInitialSampleData() {
+      return [
+        {
+          id: 'sample_tateyamayama_8',
+          updatedAt: new Date().toISOString(),
+          site: '立山山8号墳（参考テンプレート）',
+          artifactId: '垂飾付耳飾 A-1',
+          region: '九州・熊本（百済・加耶系譜）',
+          period: '5世紀後半',
+          note: '全体的に極めて良質な黄金色を保つが、垂下鎖と空玉でわずかに銀分の違いによる明度差が観察される。',
+          parts: [
+            { uid: 'sp1', name: '① 主環（耳環）', recorded: true, au: 92.0, ag: 5.0, cu: 3.0, hex: '#F4C63B', categoryId: 'GOLD_HIGH', categoryName: '濃厚黄金色（24K〜22K相当）', condition: '良好な光沢', note: '中実金環・高品位' },
+            { uid: 'sp2', name: '② 遊環・連結金具', recorded: true, au: 88.0, ag: 8.0, cu: 4.0, hex: '#F2C944', categoryId: 'GOLD_HIGH', categoryName: '濃厚黄金色（24K〜22K相当）', condition: '良好な光沢', note: '細い金線巻き' },
+            { uid: 'sp3', name: '③ 中間飾（空玉・粒金）', recorded: true, au: 82.0, ag: 12.0, cu: 6.0, hex: '#EECC52', categoryId: 'GOLD_STD', categoryName: '標準山吹色（18K 2N〜3N相当）', condition: '良好な光沢', note: '粒金細工・蝋付け部やや淡色' },
+            { uid: 'sp4', name: '④ 垂下鎖（兵庫鎖）', recorded: true, au: 76.0, ag: 16.0, cu: 8.0, hex: '#EACF60', categoryId: 'GOLD_STD', categoryName: '標準山吹色（18K 2N〜3N相当）', condition: '良好な光沢', note: '屈曲性確保のため銀分やや多めか' },
+            { uid: 'sp5', name: '⑤ 垂飾（心葉形・歩揺）', recorded: true, au: 90.0, ag: 6.0, cu: 4.0, hex: '#F3C73E', categoryId: 'GOLD_HIGH', categoryName: '濃厚黄金色（24K〜22K相当）', condition: '良好な光沢', note: '薄板打出し・濃厚発色' }
+          ]
+        },
+        {
+          id: 'sample_azechi_1',
+          updatedAt: new Date().toISOString(),
+          site: '畦地1号墳（参考テンプレート）',
+          artifactId: '耳飾 1号（左）',
+          region: '近畿・奈良',
+          period: '6世紀前半',
+          note: '主環は銅芯金張りの剥落が見られ、垂下飾は銀白色〜淡黄白色の銀製・低品位金合金主体とみられる。',
+          parts: [
+            { uid: 'az1', name: '① 主環（耳環）', recorded: true, au: 75.0, ag: 12.5, cu: 12.5, hex: '#E6BE53', categoryId: 'GOLD_STD', categoryName: '標準山吹色（18K 2N〜3N相当）', condition: '鍍金・金張り剥落', note: '残存金張り部から測色、剥落部は緑青' },
+            { uid: 'az2', name: '② 遊環・連結金具', recorded: true, au: 4.0, ag: 62.0, cu: 34.0, hex: '#C7BCB5', categoryId: 'TARNISH', categoryName: '銀灰・硫化黒変傾向（Ag-Cu共晶系）', condition: '硫化黒変', note: '銀線・表面黒変' },
+            { uid: 'az3', name: '③ 中間飾（空玉）', recorded: true, au: 58.0, ag: 34.0, cu: 8.0, hex: '#E5DC7E', categoryId: 'GOLD_PALE', categoryName: '淡黄・青白金色（自然金/Agリッチ）', condition: '良好な光沢', note: '白っぽい淡黄色（銀リッチ合金か）' },
+            { uid: 'az4', name: '④ 垂下鎖', recorded: true, au: 2.0, ag: 90.0, cu: 8.0, hex: '#E7E9EB', categoryId: 'SILVER', categoryName: '銀白色（銀・SV925相当）', condition: '硫化黒変', note: '銀製鎖・一部光沢残存' },
+            { uid: 'az5', name: '⑤ 垂飾（水滴形）', recorded: true, au: 2.0, ag: 4.0, cu: 94.0, hex: '#D87A56', categoryId: 'COPPER', categoryName: '赤銅・青銅素地（Cuリッチ・剥落部）', condition: '緑青・銅錆', note: '鍍金完全剥落・銅素地露出' }
+          ]
+        }
+      ];
+    }
+
+    function loadSampleTemplates() {
+      const samples = getInitialSampleData().map((s, idx) => ({
+        ...s,
+        id: 'sample_' + Date.now() + '_' + idx,
+        updatedAt: new Date().toISOString()
+      }));
+      archiveRecords = [...samples, ...archiveRecords];
+      persistArchive();
+      renderArchiveTable();
+      showToast('参考資料サンプル（2件）をアーカイブに追加しました');
+    }
+
+    // Excel / Python統計解析用 UTF-8 BOM付 CSV出力（1部品1行のロングフォーマット）
+    function exportCSV() {
+      if (archiveRecords.length === 0) {
+        showToast('出力する記録データがありません', 'error');
+        return;
+      }
+
+      const headers = [
+        'Record_ID', '遺跡・古墳名', '資料ID', '地域・系統', '時期・段階', '全体メモ',
+        '部品順序', '部品名', '記録状態', '色調カテゴリID', '色調カテゴリ名',
+        '推定Au_wt%', '推定Ag_wt%', '推定Cu_wt%', 'HEXカラー', '表面状態', '部品メモ', '更新日時'
+      ];
+
+      const rows = [headers];
+
+      archiveRecords.forEach(rec => {
+        rec.parts.forEach((p, idx) => {
+          rows.push([
+            rec.id,
+            rec.site,
+            rec.artifactId,
+            rec.region || '',
+            rec.period || '',
+            rec.note || '',
+            idx + 1,
+            p.name,
+            p.recorded ? '記録済' : '未記録',
+            p.recorded ? p.categoryId : '',
+            p.recorded ? p.categoryName : '',
+            p.recorded ? p.au.toFixed(1) : '',
+            p.recorded ? p.ag.toFixed(1) : '',
+            p.recorded ? p.cu.toFixed(1) : '',
+            p.recorded ? p.hex : '',
+            p.condition || '',
+            p.note || '',
+            rec.updatedAt
+          ]);
+        });
+      });
+
+      const csvContent = rows.map(row =>
+        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\r\n');
+
+      // UTF-8 BOM付与（Excel文字化け防止）
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `earring_color_survey_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSVファイル（UTF-8 BOM付）を出力しました');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(archiveRecords, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `earring_color_archive_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONバックアップファイルを保存しました');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) {
+            throw new Error('不正なJSON形式です');
+          }
+          archiveRecords = parsed;
+          persistArchive();
+          renderArchiveTable();
+          showToast(`${parsed.length}件の観察記録をJSONから復元しました`);
+        } catch (err) {
+          showToast('JSONの読み込みに失敗しました: ' + err.message, 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 10. ユーティリティ（トースト通知・カスタム確認モーダル・HTMLエスケープ）
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-700 text-white' : 'bg-slate-900 text-white border border-slate-700';
+      toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+      toast.innerHTML = `<span>${type === 'error' ? '⚠' : '✓'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 11. 初期化処理
+    // =========================================================================
+    // 11. 個人用パスコードロック＆ホーム画面登録（PWA Manifest動的生成）
+    // =========================================================================
+    async function hashString(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // フォールバック（非HTTPSローカルファイル実行時用）
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    function initLockState() {
+      const savedHash = localStorage.getItem(PASSCODE_HASH_KEY);
+      updatePasscodeUI(!!savedHash);
+      if (savedHash) {
+        const lockScreen = document.getElementById('lock-screen');
+        lockScreen.classList.remove('hidden');
+        lockScreen.classList.add('flex');
+        setTimeout(() => document.getElementById('unlock-passcode-input').focus(), 100);
+      }
+    }
+
+    function updatePasscodeUI(isEnabled) {
+      const badge = document.getElementById('passcode-status-badge');
+      const disableBtn = document.getElementById('btn-disable-passcode');
+      const headerLockBtn = document.getElementById('header-lock-btn');
+      if (isEnabled) {
+        badge.textContent = '有効（保護中）';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        disableBtn.classList.remove('hidden');
+        headerLockBtn.classList.remove('hidden');
+      } else {
+        badge.textContent = '未設定';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+        disableBtn.classList.add('hidden');
+        headerLockBtn.classList.add('hidden');
+      }
+    }
+
+    async function saveNewPasscode() {
+      const input = document.getElementById('new-passcode-input');
+      const code = input.value.trim();
+      if (code.length < 4) {
+        showToast('パスコードは4文字以上で設定してください', 'error');
+        return;
+      }
+      const hashed = await hashString(code);
+      localStorage.setItem(PASSCODE_HASH_KEY, hashed);
+      input.value = '';
+      updatePasscodeUI(true);
+      showToast('個人用パスコードを設定しました');
+    }
+
+    function disablePasscode() {
+      localStorage.removeItem(PASSCODE_HASH_KEY);
+      updatePasscodeUI(false);
+      showToast('パスコードロックを解除しました');
+    }
+
+    async function unlockApp(event) {
+      event.preventDefault();
+      const input = document.getElementById('unlock-passcode-input');
+      const err = document.getElementById('unlock-error-msg');
+      const savedHash = localStorage.getItem(PASSCODE_HASH_KEY);
+      const enteredHash = await hashString(input.value.trim());
+
+      if (enteredHash === savedHash) {
+        err.classList.add('hidden');
+        input.value = '';
+        const lockScreen = document.getElementById('lock-screen');
+        lockScreen.classList.add('hidden');
+        lockScreen.classList.remove('flex');
+        showToast('ロックを解除しました');
+      } else {
+        err.classList.remove('hidden');
+        input.select();
+      }
+    }
+
+    function lockNow() {
+      if (!localStorage.getItem(PASSCODE_HASH_KEY)) return;
+      const lockScreen = document.getElementById('lock-screen');
+      lockScreen.classList.remove('hidden');
+      lockScreen.classList.add('flex');
+      document.getElementById('unlock-passcode-input').focus();
+    }
+
+    function openSetupModal() {
+      const modal = document.getElementById('app-setup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSetupModal() {
+      const modal = document.getElementById('app-setup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadStandaloneHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'earring_color_app.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('アプリ本体（earring_color_app.html）を保存しました');
+    }
+
+    // ホーム画面アイコン（CanvasでAu金環アイコンを自動生成しApple Touch Icon & PWA Manifestを登録）
+    function setupHomeScreenAppIcon() {
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 512;
+        iconCanvas.height = 512;
+        const ctx = iconCanvas.getContext('2d');
+
+        // 背景ダークネイビー
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // 黄金の主環モチーフ
+        const grad = ctx.createLinearGradient(96, 96, 416, 416);
+        grad.addColorStop(0, '#fde68a');
+        grad.addColorStop(0.5, '#eab308');
+        grad.addColorStop(1, '#b45309');
+
+        ctx.beginPath();
+        ctx.arc(256, 220, 115, 0, Math.PI * 2);
+        ctx.lineWidth = 38;
+        ctx.strokeStyle = grad;
+        ctx.stroke();
+
+        // 垂飾モチーフ（心葉・水滴形）
+        ctx.beginPath();
+        ctx.moveTo(256, 335);
+        ctx.quadraticCurveTo(310, 395, 256, 445);
+        ctx.quadraticCurveTo(202, 395, 256, 335);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        const iconDataUrl = iconCanvas.toDataURL('image/png');
+
+        // iOS Safari用 apple-touch-icon
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconDataUrl;
+        document.head.appendChild(appleIcon);
+
+        // Android / PC Chrome用 Web App Manifest
+        const manifest = {
+          name: '垂飾付耳飾 色調分類・観察記録',
+          short_name: '耳飾色調記録',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [{ src: iconDataUrl, sizes: '512x512', type: 'image/png' }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        // アイコン生成失敗時は無視
+      }
+    }
+
+    // =========================================================================
+    // 12. 初期化処理
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      offscreenTriangleCanvas = null;
+      drawTernaryDiagram();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupHomeScreenAppIcon();
+      initLockState();
+      renderPresetButtons();
+      initDefaultParts();
+      loadArchiveFromStorage();
+      renderArchiveTable();
+      setComposition(75.0, 12.5, 12.5);
+    });
+  </script>
+
+</body></html>
